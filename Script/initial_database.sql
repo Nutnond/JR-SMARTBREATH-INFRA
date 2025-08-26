@@ -1,0 +1,111 @@
+-- ====== สร้าง DB ถ้ายังไม่มี + ใช้ DB ให้ถูกต้อง ======
+CREATE DATABASE IF NOT EXISTS smartbreath
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE smartbreath;
+
+-- ====== ปิด FK ชั่วคราว ======
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- ====== ลบตารางเก่า ถ้ามีค้าง ======
+DROP TABLE IF EXISTS smartbreath_record;
+DROP TABLE IF EXISTS smartbreath_machine;
+DROP TABLE IF EXISTS users;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ====== สร้างตารางใหม่ ======
+
+-- 1) USERS
+CREATE TABLE `users` (
+  `id` CHAR(36) NOT NULL,                      -- UUID
+  `first_name` VARCHAR(50) NOT NULL,
+  `last_name`  VARCHAR(50) NOT NULL,
+  `username`   VARCHAR(50) NOT NULL,
+  `email`      VARCHAR(100) NOT NULL,
+  `password`   VARCHAR(255) NOT NULL,
+  `weight`     DECIMAL(6,2) NOT NULL,
+  `height`     DECIMAL(6,2) NOT NULL,
+  `gender`     ENUM('Male','Female','Other') NOT NULL,
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username_unique` (`username`),
+  UNIQUE KEY `email_unique`    (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 2) SMARTBREATH_MACHINE
+CREATE TABLE `smartbreath_machine` (
+  `id`            CHAR(36) NOT NULL,           -- UUID
+  `device_name`   VARCHAR(100) NOT NULL,
+  `model`   VARCHAR(100) NOT NULL,
+  `owner_id`      CHAR(36) ,           -- FK -> users.id
+  `registered_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_machine_owner` (`owner_id`),
+  CONSTRAINT `fk_machine_owner`
+    FOREIGN KEY (`owner_id`) REFERENCES `users`(`id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 3) SMARTBREATH_RECORD
+CREATE TABLE `smartbreath_record` (
+  `id`          CHAR(36) NOT NULL,             -- UUID
+  `machine_id`  CHAR(36) NOT NULL,             -- FK -> smartbreath_machine.id
+  `spo2`        INT(11) NOT NULL,
+  `fev1`        DECIMAL(6,2) NOT NULL,
+  `fvc`         DECIMAL(6,2) NOT NULL,
+  `pef`         DECIMAL(6,2) NOT NULL,
+  `fev1_fvc`    DECIMAL(6,4) AS (CASE WHEN `fvc` > 0 THEN `fev1` / `fvc` ELSE NULL END) STORED,
+  `measured_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at`  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_machine_measured` (`machine_id`, `measured_at`),
+  CONSTRAINT `chk_spo2_range` CHECK (`spo2` BETWEEN 0 AND 100),
+  CONSTRAINT `fk_record_machine`
+    FOREIGN KEY (`machine_id`) REFERENCES `smartbreath_machine`(`id`)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+INSERT INTO smartbreath.users (id,first_name,last_name,username,email,password,weight,height,gender,created_at,updated_at) VALUES
+	 ('112ca4f7-5b0d-4f9b-b2b8-f57f45646d2a','Example','User','user01','user01@example.com','$2b$10$5rKcDyZSTBhawbgmdO4o.uofGfG37vHEM2mhgZAD572SwSBjlL0VK',75.50,175.00,'Male','2025-08-23 08:45:08','2025-08-23 08:45:08');
+
+INSERT INTO smartbreath.smartbreath_machine (id,device_name,model,owner_id,registered_at,updated_at) VALUES
+	 ('c799885a-3da9-41e5-9743-ad2f6fb37811','MY-DEVICE-01','SMARTBREATH-01','112ca4f7-5b0d-4f9b-b2b8-f57f45646d2a','2025-08-23 08:46:10','2025-08-23 19:08:09');
+
+INSERT INTO smartbreath_machine (id, device_name, model, owner_id, registered_at, updated_at) VALUES
+('a1b2c3d4-5678-9012-3456-7890abcdef01','UNNAMED','SMARTBREATH-01',NULL,'2025-08-23 10:15:00','2025-08-23 11:20:30'),
+('b2c3d4e5-6789-0123-4567-890abcdef012','UNNAMED','SMARTBREATH-01',NULL,'2025-08-23 11:30:15','2025-08-23 14:00:00'),
+('c3d4e5f6-7890-1234-5678-90abcdef0123','UNNAMED','SMARTBREATH-01',NULL,'2025-08-23 13:45:10','2025-08-23 18:05:25'),
+('d4e5f6a7-8901-2345-6789-0abcdef01234','UNNAMED','SMARTBREATH-01',NULL,'2025-08-24 09:00:00','2025-08-24 09:30:10'),
+('e5f6a7b8-9012-3456-7890-bcdef0123456','UNNAMED','SMARTBREATH-01',NULL,'2025-08-24 09:20:45','2025-08-24 12:15:00'),
+('f6a7b8c9-0123-4567-8901-cdef01234567','UNNAMED','SMARTBREATH-01',NULL,'2025-08-24 10:05:30','2025-08-24 15:00:00'),
+('a7b8c9d0-1234-5678-9012-def012345678','UNNAMED','SMARTBREATH-01',NULL,'2025-08-24 11:11:11','2025-08-24 11:11:11'),
+('b8c9d0e1-2345-6789-0123-ef0123456789','UNNAMED','SMARTBREATH-01',NULL,'2025-08-24 14:30:00','2025-08-24 18:45:20'),
+('c9d0e1f2-3456-7890-1234-f01234567890','UNNAMED','SMARTBREATH-01',NULL,'2025-08-24 16:00:00','2025-08-24 16:30:00'),
+('d0e1f2a3-4567-8901-2345-01234567890a','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 08:10:00','2025-08-25 08:15:00'),
+('e1f2a3b4-5678-9012-3456-1234567890ab','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 08:30:00','2025-08-25 09:00:00'),
+('f2a3b4c5-6789-0123-4567-234567890abc','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 09:05:30','2025-08-25 10:00:00'),
+('a3b4c5d6-7890-1234-5678-34567890abcd','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 09:45:00','2025-08-25 10:30:00'),
+('b4c5d6e7-8901-2345-6789-4567890abcde','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 10:10:10','2025-08-25 11:11:11'),
+('c5d6e7f8-9012-3456-7890-567890abcdef','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 10:30:00','2025-08-25 11:00:00'),
+('d6e7f8a9-0123-4567-8901-67890abcdef0','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 11:00:00','2025-08-25 11:00:00'),
+('e7f8a9b0-1234-5678-9012-7890abcdef01','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 11:20:00','2025-08-25 11:45:00'),
+('f8a9b0c1-2345-6789-0123-890abcdef012','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 11:55:00','2025-08-25 12:00:00'),
+('a9b0c1d2-3456-7890-1234-90abcdef0123','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 12:05:00','2025-08-25 12:10:00'),
+('b0c1d2e3-4567-8901-2345-0abcdef01234','UNNAMED','SMARTBREATH-01',NULL,'2025-08-25 12:20:00','2025-08-25 12:30:00');
+
+INSERT INTO smartbreath.smartbreath_record (id,machine_id,spo2,fev1,fvc,pef,measured_at,created_at,updated_at) VALUES
+	 ('0ea85951-a54b-4496-8778-b31f7538b7e3','c799885a-3da9-41e5-9743-ad2f6fb37811',96,0.01,0.01,2.95,'2025-08-23 19:08:09','2025-08-23 19:08:09','2025-08-23 19:08:09'),
+	 ('796bc3ef-794e-4731-93d6-c26cd3d2f86e','c799885a-3da9-41e5-9743-ad2f6fb37811',96,0.08,0.21,6.76,'2025-08-23 19:08:07','2025-08-23 19:08:07','2025-08-23 19:08:07'),
+	 ('be4c80d8-42d4-4205-b76c-8ddbe1acf827','c799885a-3da9-41e5-9743-ad2f6fb37811',94,0.06,0.16,21.26,'2025-08-23 16:59:55','2025-08-23 16:59:55','2025-08-23 16:59:55'),
+	 ('e70c8ade-8415-4471-ae24-73f02ea37a65','c799885a-3da9-41e5-9743-ad2f6fb37811',99,1.23,1.69,105.00,'2025-08-23 16:35:35','2025-08-23 16:35:35','2025-08-23 16:35:35'),
+	 ('f7813965-71b8-465c-be25-97c0d72cb360','c799885a-3da9-41e5-9743-ad2f6fb37811',97,1.24,1.74,105.00,'2025-08-23 16:35:14','2025-08-23 16:35:14','2025-08-23 16:35:14'),
+	 ('fc85d2e2-d160-482c-bfd6-3865e190708f','c799885a-3da9-41e5-9743-ad2f6fb37811',96,0.01,0.01,4.49,'2025-08-23 19:02:39','2025-08-23 19:02:39','2025-08-23 19:02:39');
+
+
+COMMIT;

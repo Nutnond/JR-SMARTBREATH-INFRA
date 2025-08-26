@@ -1,0 +1,21 @@
+version: '3.8'
+
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: mysql-server
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: your_strong_password # ⚠️ เปลี่ยนเป็นรหัสผ่านของคุณ
+      MYSQL_DATABASE: smartbreath             # 👈 (ไม่บังคับ) สร้าง database เริ่มต้น
+      MYSQL_USER: my_user                     # 👈 (ไม่บังคับ) สร้าง user เริ่มต้น
+      MYSQL_PASSWORD: user_password           # 👈 (ไม่บังคับ) กำหนดรหัสผ่านสำหรับ user
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./Script:/docker-entrypoint-initdb.d:ro
+
+
+volumes:
+  mysql-data:

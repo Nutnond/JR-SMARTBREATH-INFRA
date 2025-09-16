@@ -25,6 +25,7 @@ CREATE TABLE `users` (
   `password`   VARCHAR(255) NOT NULL,
   `weight`     DECIMAL(6,2) NOT NULL,
   `height`     DECIMAL(6,2) NOT NULL,
+  `date_of_birth` DATE NOT NULL,
   `gender`     ENUM('Male','Female','Other') NOT NULL,
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -71,8 +72,8 @@ CREATE TABLE `smartbreath_record` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
-INSERT INTO smartbreath.users (id,first_name,last_name,username,email,password,weight,height,gender,created_at,updated_at) VALUES
-	 ('112ca4f7-5b0d-4f9b-b2b8-f57f45646d2a','Example','User','user01','user01@example.com','$2b$10$5rKcDyZSTBhawbgmdO4o.uofGfG37vHEM2mhgZAD572SwSBjlL0VK',75.50,175.00,'Male','2025-08-23 08:45:08','2025-08-23 08:45:08');
+INSERT INTO smartbreath.users (id, first_name, last_name, username, email, password, weight, height, gender, date_of_birth, created_at, updated_at) VALUES
+('112ca4f7-5b0d-4f9b-b2b8-f57f45646d2a', 'Example', 'User', 'user01', 'user01@example.com', '$2b$10$5rKcDyZSTBhawbgmdO4o.uofGfG37vHEM2mhgZAD572SwSBjlL0VK', 75.50, 175.00, 'Male', '1995-05-20', '2025-08-23 08:45:08', '2025-08-23 08:45:08');
 
 INSERT INTO smartbreath.smartbreath_machine (id,device_name,model,owner_id,registered_at,updated_at) VALUES
 	 ('c799885a-3da9-41e5-9743-ad2f6fb37811','MY-DEVICE-01','SMARTBREATH-01','112ca4f7-5b0d-4f9b-b2b8-f57f45646d2a','2025-08-23 08:46:10','2025-08-23 19:08:09');

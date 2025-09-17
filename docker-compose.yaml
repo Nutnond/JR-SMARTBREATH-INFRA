@@ -22,39 +22,52 @@ services:
       timeout: 5s
       retries: 12
 
-  # api:
-  #   image: jrinnovation/jr-smartbreath:latest
-  #   container_name: smartbreath-api
-  #   restart: unless-stopped
-  #   depends_on:
-  #     mysql-db:
-  #       condition: service_healthy
-  #   environment:
-  #     NODE_ENV: "production"
+  api:
+    image: jrinnovation/jr-smartbreath:latest
+    container_name: smartbreath-api
+    restart: unless-stopped
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: "production"
 
-  #     # === DB config (อิงตามที่ขอ แต่ปรับ host เป็นชื่อ service) ===
-  #     DB_HOST: "mysql-db"         # << สำคัญ: ใช้ชื่อ service แทน localhost
-  #     DB_PORT: "3306"
-  #     DB_USER: "my_user"
-  #     DB_PASSWORD: "user_password"
-  #     DB_NAME: "smartbreath"
-  #     DB_DIALECT: "mysql"
+      # === DB config (อิงตามที่ขอ แต่ปรับ host เป็นชื่อ service) ===
+      DB_HOST: "mysql-db"         # << สำคัญ: ใช้ชื่อ service แทน localhost
+      DB_PORT: "3306"
+      DB_USER: "my_user"
+      DB_PASSWORD: "user_password"
+      DB_NAME: "smartbreath"
+      DB_DIALECT: "mysql"
 
-  #     # === JWT ===
-  #     JWT_SECRET: "JanokrongSchoolEducation"
-  #     JWT_EXPIRES_IN: "1d"        # ตัวอย่าง: "1h", "1d", "7d"
+      # === JWT ===
+      JWT_SECRET: "JanokrongSchoolEducation"
+      JWT_EXPIRES_IN: "1d"        # ตัวอย่าง: "1h", "1d", "7d"
 
-  #   ports:
-  #     - "8080:8080"               # ปรับให้ตรงกับ PORT ใน server.js (default 8080)
+    ports:
+      - "8080:8080"               # ปรับให้ตรงกับ PORT ใน server.js (default 8080)
 
-  # ui:
-  #   image: jrinnovation/jr-smartbreath-ui:latest
-  #   container_name: smartbreath-ui
-  #   restart: unless-stopped
-  #   environment:
-  #     NUXT_PUBLIC_BASE_API_URL: "http://147.50.227.142:8080"
-  #   ports:
-  #     - "3000:3000"               # ปรับให้ตรงกับ PORT ใน server.js (default 8080)
+
+  agent:
+    image: jrinnovation/nongkhun:latest
+    container_name: nongkhun-agent
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: "JanokrongSchoolEducation"
+      OPEN_AI_API_KEY: ""
+      BASE_CORS_API_URL: "http://localhost:8080"
+    ports:
+      - "8000:8000"               # ปรับให้ตรงกับ PORT ใน server.js (default 8080)
+
+  ui:
+    image: jrinnovation/jr-smartbreath-ui:latest
+    container_name: smartbreath-ui
+    restart: unless-stopped
+    environment:
+      NUXT_PUBLIC_BASE_API_URL: "http://147.50.227.142:8080"
+      NUXT_PUBLIC_AGENT_API_URL: "http://147.50.227.142:8000"
+    ports:
+      - "3000:3000"               # ปรับให้ตรงกับ PORT ใน server.js (default 8080)
 
 volumes:
   mysql-data:
